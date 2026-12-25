@@ -1,0 +1,418 @@
+# Descent
+
+A six-degrees-of-freedom tunnel shooter that runs in the browser. It uses
+Three.js r187, which is vendored in `lib/`, so there's no build step and no
+install.
+
+The site is `public/`: `index.html`, `web.config`, `src/`, `lib/` and
+`assets/` (paths below starting with those are in it). The game server
+(`server/`), the tests (`test/`), the asset extractors (`utils/`, see
+Assets) and this file sit beside it, and aren't served.
+
+## Before you play
+
+The game's data isn't in this repository, so a fresh clone can't be played
+yet. You need `descent.hog` and `descent.pig` from your own copy of the full
+(registered) Descent. Follow
+[public/assets/README.txt](public/assets/README.txt) to extract them
+properly and put the results where the game looks for them.
+
+## Run it
+
+ES modules don't load from `file://`, so serve `public/` over HTTP:
+
+```
+python -m http.server 8000 -d public
+```
+
+Then open <http://localhost:8000>. Any static server works, as does the game
+server (below), which serves `public/` too.
+
+The intro screen's PLAY OFFLINE leads to the setup screen: pick a difficulty
+(Trainee to Insane: which of the data's per-difficulty values are used), a mission
+(each one listed in `assets/missions/list.txt`, by the name in its `.msn`) and
+the level to start on (by the title in its `.rdl`, read with an HTTP range
+request), then PLAY (or Enter): the level loads and the game starts, and the
+mission's later levels follow in order. Esc (or Pause) pauses: the ready
+screen is the setup screen without the picks; PLAY (or Enter, or Pause)
+carries on, as does Esc. ABORT goes back a screen: from the setup screen
+(or Esc there) to the intro, and from a game (once confirmed) to the setup
+screen. Online, the game's host's ready screen also has NEXT LEVEL: the
+reactor is destroyed at once (or, in a level with none, its countdown
+starts), whatever anarchy's limits, every page says the host ended the
+level, and the feed says who did it.
+The picks and the settings (invert mouse Y, debug) are kept in the browser's
+local storage; the settings show on the setup screen, the ready screen and,
+online, the waiting room. Online the debug setting does nothing: the game's
+debug (its host's) decides instead.
+
+The address says where you are, so it can be copied to come back:
+- no `#`: the intro;
+- `#offline`: the setup screen;
+- `#offline&level=descent/level05`: a game on that level (kept up to date as
+  the game goes on). Opened, it loads that level with the settings kept and
+  shows the ready screen (the browser lets the game have the mouse only after
+  a click or a key).
+
+Changing the `#` part by hand, or Back and Forward, reloads the page there.
+
+URL options:
+- `?seed=123` fixes the game's random numbers (robot aim, drops, timing).
+- `?px=1` sets the pixel ratio (default: the screen's, at most 1.5).
+- `?debug` checks the debug setting: the debug keys (H, N, L, and online B:
+  see Controls) and timings in the console. Online, the game's debug (its
+  host's) decides both instead.
+
+## A ship destroyed
+
+Offline and online alike, a destroyed ship tumbles for 2 seconds with small
+explosions going off on it, then blows up and spews what it carried, flying
+out from it and bouncing off the walls. The pilot watches from outside: from
+10 units (plus the ship's radius) away, moving out to 20 as it tumbles, where
+the walls allow; the game runs on meanwhile. From 4 seconds after the ship
+was destroyed, a new ship can start at the pilot's start; the sector carries
+on. Offline, the ready screen shows then, and PLAY brings the new ship; the
+robot generators switch off and the robots left are mended (those destroyed
+stay destroyed). Online, a click or a key (Esc pauses, as ever) brings it.
+A ship destroyed in the reactor's countdown is out of the sector: offline,
+PLAY goes on to the next one; online, it waits for the others to be out. What a ship spews stays until picked up:
+
+- a shield and an energy, always;
+- a laser for each laser level above the first, the quad lasers, and each
+  cannon it has. The vulcan cannon carries all the ship's rounds; with no
+  cannon, its rounds come out in packs of 200 (a part pack counted whole);
+- up to 4 concussion and 6 homing missiles (a pack of 4 if it has that many,
+  the rest singles), its proximity bombs in packs of 4 (a part pack counted
+  whole), and up to 3 smart and 3 mega missiles;
+- a cloak, if it was cloaked. Never invulnerability, nor keys.
+
+## Play online
+
+Online, the game runs on a server, and each page flies its own ship there.
+The foyer (the page's first screen) lists the games on the server, every 2
+seconds: host, mode, status (forming, in game, between levels, ending),
+mission, level, players and the most it takes, and who may join. Pick one to
+join it (a restricted one asks for its password), or CREATE ONLINE GAME for
+a new one. Either way the page reloads into online play, its address
+`#online&game=482915`, with `&password=` when it's restricted: copy it to come
+back, or send it as an invite. ABORT leaves the game, back to the foyer.
+
+The waiting room lists the game's players and what each is doing (in the
+mine, escaping, out, dead, lost, loading), and the next level's mode,
+mission and level, who may join and the most players, and (the host's
+alone) DEBUG. The host sets them (the mode and the most players only
+before the game starts; debug from the next level on); the others see them. In a debug game everyone's
+debug keys work (the server takes no-clip and full loadout from no other),
+and DEBUG ROOM shows in the waiting room. A new game forms
+there, restricted with a made-up password (shown to everyone in it), with
+the picks of the last game this browser hosted (mode, level, most players,
+debug, difficulty, anarchy's rules); the first time, anarchy on the mission
+and level last picked offline. The host's START starts it (Enter is chat
+there, not START). Each level loads on every page, then
+counts down 5 seconds once they all have it (or after 10 seconds), the
+ships waiting at their starts; then each launches with a click. A ship out
+of the mine, lost in the countdown, or blown up with the mine goes back to
+the waiting room; the countdown shows there while ships are still in the
+mine. The next level is picked already, the one after in the mission; the
+host may pick another and starts it with NEXT LEVEL, 7 seconds or more after
+the sector's over. After a mission's last level the game is over: ALL
+SECTORS CLEAR, and a table of everyone who played in it (those who left
+too) with their score, robots destroyed, hostages rescued, kills and deaths
+(anarchy: kills and deaths). There's no going on: the players can chat, Esc
+leaves, and after 5 minutes (warned at 1 minute and 10 seconds) the game
+closes.
+
+- **Players:** each browser keeps a player id (made once) and a name
+  (Material Defender at first; changed on the foyer, with the pencil at the top
+  right: up to 24 characters, any language's, emoji too; not unique). The first to join a game hosts it; when the host
+  leaves, the next to have joined does, and a game with no players left is
+  gone. The host can KICK a player, who can't come back (as that player id).
+- **Who may join:** OPEN (anyone, any time), CLOSED (anyone until it
+  starts, then only players it has had), RESTRICTED (anyone with its
+  password, and players it has had). Joining during a level drops you into
+  it; between levels, into the waiting room. A player coming back gets a new
+  ship, score 0.
+- **The feed and chat:** the feed, at the top left in play and in the
+  waiting room, shows chat and what happens, alike: who joined, left or was
+  kicked, the new host, who killed whom (co-op marks friendly fire; a robot,
+  a ship's own blast, or else just died), keys picked up, ships out of the
+  mine, and the host's NEXT LEVEL ("remotely destroyed the reactor"). Lines
+  fade after 10 seconds, but stay in the waiting room and while typing; a
+  player joining doesn't get the earlier ones. Enter opens the chat box
+  (not on the ready screen, where it's PLAY): Enter sends, Esc or an empty
+  line cancels; up to 120 characters, 5 lines in 5 seconds. While it's open
+  the keys type rather than fly; the mouse still flies, and the ship coasts.
+  The death view says what destroyed the ship (KILLED BY ...), the pilot of
+  another ship in the crosshair is named just above it, and holding ` shows
+  the scoreboard: each player's status and kills and deaths, the level's and
+  the game's.
+
+- **Co-op:** up to 4 ships play the sectors together against the robots,
+  at the host's difficulty (as offline: the data's per-difficulty robot and
+  weapon values, matcens, and the countdown, 30 s + 15 s a step below
+  Insane).
+- **Anarchy:** up to 8 ships, against each other: no robots, matcens or
+  hostages, and the score is ships destroyed (the HUD says KILLS). Every
+  door's key is had from the start; the level's keys and hostages are
+  shields instead.
+  The reactor and the exit work as in co-op; the countdown is 60 s. The
+  host's rules (in the waiting room for everyone to see, changeable between
+  levels): REACTOR SAFE (it can't be hurt for none, 1, 5 (default) or 10
+  minutes, or ever), TIME LIMIT (5-30 minutes or unlimited: then the
+  reactor blows) and KILL LIMIT (ships destroyed by others, all told: then
+  the reactor blows; empty or 0 for none).
+
+Both:
+
+- Doors, keys, triggers, matcens and the reactor's countdown are shared: one
+  ship's key opens its doors for all.
+- Each ship has its own shields, energy, weapons and score (a robot destroyed
+  counts for the ship that shot it). Hostages are lost with the ship carrying
+  them.
+- A destroyed ship's pilot gets a new one at its start (see above).
+- A ship can't be hurt until its pilot launches, nor for a moment after.
+- Ships collide, and their shots and blasts hurt each other as they hurt
+  robots (in co-op, a ship destroyed by another scores nothing for it).
+- A shot hits what its pilot saw: the server tests it against robots and
+  ships where they were on that pilot's screen, up to 200 ms back.
+- Your guns fire at once on your page (flash, sound, shot, energy, ammo); the
+  server's shots take the place of your page's as they come. Shots are drawn
+  where they are for your ship, so what's coming at you is where it looks.
+- A robot goes after the ship that woke it, then a nearer one it sees, or the
+  one that hit it.
+- The sector ends when every ship still flying is out of the mine (or lost in
+  the countdown), or the mine blows.
+- There's no pause, and the automap doesn't stop the game.
+
+To run the server yourself, with Node.js 24:
+
+```
+npm install --prefix server
+node --watch server/main.js
+```
+
+Then open <http://localhost:8080/> in two tabs. The server also
+serves the game's files. It restarts when its code changes, and open pages
+reload once it's back.
+
+- `#online&new` makes a new game, as CREATE ONLINE GAME does, with the
+  picks of the last game this browser started.
+- `?lag=150&jitter=20` plays as if the server were further away: each
+  message waits half of 150 ms, plus up to 20 ms more, each way.
+- `/status` on the server (not through IIS) lists the games, as the foyer
+  does.
+- `game.net.stats`, in the console, counts the bytes and the corrections
+  the server made to the ship.
+- The server logs to its console and to `server/server.log` (local time; not in
+  git): games made and their passwords, ships joining and leaving, and every
+  feed line. The online test writes to it too.
+
+On the web server, the game server runs as a service (`node --watch
+server/main.js`, in the project's folder), IIS serves `public/`, and IIS
+forwards `/play` to the game server: the rule is in `public/web.config`. That takes three IIS features: WebSocket Protocol,
+URL Rewrite, and Application Request Routing with its proxy turned on.
+
+## Assets
+
+`assets/` holds everything extracted from the PIG, plus the levels:
+
+| Path | Contents |
+|---|---|
+| `assets/missions/` | Missions: `list.txt`, and a folder each with its `.msn` and levels (`.rdl`) |
+| `assets/textures/` | Every PIG image as PNG (walls, sprites, HUD, cockpits) |
+| `assets/sounds/` | Sounds as WAV |
+| `assets/models/` | Models as glTF (`model_NN.gltf`); they load images from `../textures/`, so keep the folders side by side |
+| `assets/gamedata.json` | The PIG's game-data tables (`textures`, `wall_anims`, `robots`, `powerups`, `vclips`, `models`, `effects`, `weapons`, ...), keyed by the ids RDL files use. File paths in it are relative to `assets/`. |
+
+Positions in `gamedata.json` and the RDL files use the original left-handed
+coordinates. The glTF models have Z flipped to make them right-handed, while
+`src/rdl.js` mirrors X instead, so models need a 180° turn about Y (or the
+level a Z flip) to line up.
+
+The assets are made from the original data files (DESCENT.PIG, DESCENT.HOG,
+mission `.hog` files) by the Python scripts in `utils/`: `extract_pig.py`
+(textures, sounds, models, `gamedata.json`), `extract_hog.py` (levels and
+other raw files) and `extract_hog_media.py` (screens, music as MIDI, and
+`levels.json`: each level's music and briefing). They need only Python 3;
+[utils/README.md](utils/README.md) says how to run them, what they write and
+what they can't do yet. `gamedata.json` comes from them as it is: don't edit
+it by hand.
+
+## Levels
+
+Levels are `.rdl` files built in DEVIL, grouped into missions.
+`assets/missions/list.txt` names each mission's folder, one a line; in the
+folder, `<name>.msn` gives the mission's title, its levels in the order they
+are played (sector 1 first; the run ends after the last), and its secret
+levels with the level whose secret exit leads to each (`levels1.rdl,10`).
+The game plays the `descent` mission for now. A level is named by its path
+under `assets/missions` without `.rdl` (`descent/level01`). To add a level,
+list it in the `.msn` and run the tests (below), which check every `.rdl` in
+`assets/missions/descent/`.
+
+`src/rdl.js` reads the file: segments, corners, texture ids, overlay textures
+and their rotation, UVs, per-vertex light, the objects table (player start,
+robots, reactor and hostages), the walls table (doors and similar), triggers
+and matcens. Coordinates are mirrored on X to make them right-handed.
+
+Robots spawn where the level places them, as the robot in `gamedata.json`'s
+`robots` table with that id: its model, strength, speed, guns and so on (see
+`src/robots.js`). Each acts on its behaviour from the level: still, normal,
+run or station (hide and path robots act as normal). Matcens make more once a
+trigger switches them on (`src/matcens.js`). Destroying the reactor starts the
+self-destruct countdown: reach the exit before it ends. Offline, a level's
+secret exit leads to its secret level (sector -1, -2, ...: the mission's
+`num_secrets` list), and that level's exit to the sector after the one it was
+reached from; online the secret exit is just the exit.
+
+Powerups also appear where the level places them, drawn as camera-facing
+sprites that play their animation from `gamedata.json` (`powerups[id].vclip`
+-> `vclips[n].frames`, sized by `powerups[id].size`). Robot drops use the
+same sprites. `powerupKind()` in `src/levelutil.js` maps each powerup id to
+what it does here: shield, energy or missiles (weapon pickups give energy,
+4-packs count double). Keys open the matching key doors for the rest of the
+sector.
+
+Doors and other special walls come from the level's walls table and are run
+by `src/doors.js`. Each is a quad on each side of an opening, plus two
+collision triangles it switches off while open. Their animations come from
+`gamedata.json`'s `wall_anims`.
+
+| Wall | Behaviour |
+|---|---|
+| Door | Opens when you bump or shoot it. Ships and robots can pass once it's over half open; shots only through its open pixels until it's fully open. Auto doors close 5 s after the doorway is clear. Key doors need the key; locked doors open only from a trigger, or (reactor doors) once the reactor is destroyed. |
+| Blastable | Shows damage as you shoot it, then explodes and stays open. |
+| Illusion | Drawn but never solid; triggers can hide or show it. |
+| Closed | Drawn and always solid. |
+
+Triggers fire when you fly through the side they're on, or shoot it
+(switches): they open doors, toggle illusions, switch on matcens, or drain
+shields or energy.
+
+Images flagged `"supertransparent"` in `gamedata.json` (some door frames,
+fans and grates) use three alpha values: 255 opaque, 0 transparent (shows
+the texture underneath) and 1, a hole through the texture underneath too.
+Doors, illusions and closed walls draw these holes; overlays on ordinary
+walls don't, as there is nothing behind them.
+
+The importer (`src/levelimport.js`) handles the rest:
+- **Neighbors:** it links segments by matching the corners of shared sides.
+- **Point lookup:** it finds which segment a point is in using the segments'
+  side planes, so segments can be any six-sided shape.
+- **Lighting and texture coordinates:** it keeps your per-vertex light and
+  UVs from the editor.
+- **Materials:** `brig*` textures are light panels, drawn at their own
+  light rather than lit by explosions and shots; the rest are walls.
+- **The start:** if your start position is within 3 units of a segment
+  boundary, it moves to that segment's center.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| Mouse | Pitch / yaw |
+| W A S D | Thrust / strafe |
+| Space / C | Slide up / down |
+| Q / E | Roll |
+| Numpad 8 / 2, 4 / 6 | Pitch down / up, yaw left / right |
+| Numpad 7 / 9 | Roll left / right |
+| Numpad 0 / . | Thrust forward / back |
+| Numpad 1 / 3, + / Enter | Slide left / right, up / down |
+| Shift | Afterburner |
+| Left click (or J, Left Ctrl) | Primary weapon |
+| Right click (or K) | Secondary weapon |
+| Middle click (or G, numpad 5) | Flare |
+| Num Lock | Drop a proximity bomb |
+| 1 – 5 | Laser, Vulcan, Spreadfire, Plasma, Fusion (hold to charge) |
+| 6 – 0 | Concussion, Homing, Proximity, Smart, Mega |
+| Tab | Automap (fly it with the same controls) |
+| Any key or click | Online: another ship, once destroyed (after 4 seconds) |
+| Esc | Pause (the ready screen); again, resume; online at the end, leave |
+| Pause | Pause; again, resume |
+| F2 / F3 | Offline: save the game in the browser (one save) / put it back, from any screen |
+| Enter | PLAY, on the setup and ready screens; play again after the last sector; online, chat (in the waiting room and at the end too) |
+| ` (hold) | Online: the scoreboard |
+| H / N / L | Debug, with the debug setting checked (online, in a debug game): hitboxes / no-clip / full loadout. DEBUG shows beside the keys. |
+
+The exit autopilot rolls the ship level with the floor as it flies out.
+Each hostage on board when the ship exits the mine scores 20,000 points;
+hostages are lost with the ship.
+
+## Code map
+
+| File | What it does |
+|---|---|
+| `src/rdl.js` | Reads `.rdl` level files into level data. Pure JS. |
+| `src/levelimport.js` | Turns level data into a playable level: neighbour links, point-in-segment lookup, player starts, spawns. Pure JS. |
+| `src/levelutil.js` | Seeded random numbers, segment path distances (BFS) and the step down them, powerup kinds, face geometry. Pure JS. |
+| `src/collision.js` | Static-world collision. A spatial hash of triangles, sphere sliding (`moveSphere`), and raycasts (`raycast`, `lineClear`); `levelCollision` builds it for a level. Pure JS. |
+| `src/world.js` | Builds the render meshes and collision from a level, with the one material walls and doors share (`levelMaterial`): editor light per vertex, overlays in the same pass. |
+| `src/player.js` | Ship flight: quaternion rotation, inertia, and wall slide/bounce. Turning is per frame (`turn`); flight is per step, from the step's command (`update`). |
+| `src/weapons.js` | Projectiles for both sides. Each step tests the swept path against walls and target spheres. Also the player's arsenal, run from the step's command. |
+| `src/enemies.js` | Robot models, AI, and pickups. Robots fight when they can see you. Otherwise each acts on its behaviour from the level (still, normal, run or station), finding its way along the segment graph. |
+| `src/robots.js`, `src/matcens.js` | What the robot data doesn't say (model facing, glow), and matcens. |
+| `src/effects.js` | Pooled sprites for sparks and explosions, and the lights of explosions, shots and flares. |
+| `src/dynlight.js` | Dynamic lighting: those lights and glowing robots and powerups, added per pixel in the walls' and doors' shaders (no three.js lights). |
+| `src/doors.js` | Doors, blastable, illusion and closed walls, and triggers (see Levels). |
+| `src/walleffects.js` | Monitors that can be shot out, and effect sounds (fans). |
+| `src/automap.js` | The automap. |
+| `src/gltf.js`, `src/hitboxes.js` | The glTF model reader, and the debug hitbox overlay. |
+| `src/data.js` | Loads `assets/gamedata.json` and the levels through one reader (`fetch` in the browser; `setAssetReader` swaps it). The `textures` table maps the levels' texture ids to image files, with `frame_time` and `frames` for animations. `playableLevel` adds the wall properties (glow, sound, damage). No DOM or three.js. |
+| `src/textures.js` | Loads the level textures from `assets/textures/` and animates them. Also draws the glow sprite. |
+| `src/audio.js` | Sound effects, from the sound files `gamedata.json` lists. |
+| `src/hud.js`, `src/input.js`, `src/main.js` | HUD (and online the feed), input, and the page: the game loop, drawing, and how a sector looks and sounds (menus, countdown, exit flight, mine blast). The game runs in fixed steps, 60 a second, each from one command (`readCommand`); the camera is drawn between the last two steps. Offline the page runs the room itself; online a step is the ship's flight, sent to the server, and the page joins the game its address names. |
+| `src/room.js` | A running level, stepped in fixed ticks: its ships (each flown by its pilot's commands), robots, shots, doors, matcens, pickups, the reactor's countdown and the exit, under co-op or anarchy rules (`RULES`). Its random numbers come from its seed. It runs in the page offline and on the server online, one for each game; there its sounds, effects and HUD messages become events sent to the pages. |
+| `src/net/protocol.js` | The messages between a page and the server, all in binary but the lobby's and the feed's: commands up, two to a message; snapshots down: what changed of the ship's own state, what changed in the room since the last one (positions in 16 bits across the level), and the events (sound file names and messages sent once, then by number). Robots over 250 units from the ship are sent an eighth as often. |
+| `src/net/mirror.js` | Online, the page's room kept as the server's from its snapshots, in the same lists the room keeps offline, so it's drawn the same way. Robots and the other ships are drawn 100 ms behind, between snapshots; shots fly on to the ship's own time, ahead of the server's: the page's own fired shots give way to the server's, and others' new ones ease in from the gun. |
+| `src/net/online.js` | The page's side of online play: the connection, the ship flown and its guns fired at once and corrected from snapshots, and the lag simulator. |
+| `server/main.js`, `server/rooms.js`, `server/env.js` | The game server (Node). `main.js`: WebSockets at `/play`, the lobby (the games: who hosts them, who may join), and for local development the game's files. `rooms.js`: the games' rooms, run by the clock in worker threads (one per core but the main one's; `WORKERS=0`: in the main one), each new game on the thread with fewest; their snapshots and the sector's end. `env.js` lets the game's modules run in Node: it maps `three`, and reads assets and PNGs (pngjs) from disk. |
+
+## Tests
+
+```
+node test/level.test.mjs
+node test/ship.test.mjs
+node test/room.test.mjs
+node test/online.test.mjs
+```
+
+For every `assets/missions/descent/*.rdl`, the tests check that it imports cleanly, every
+texture id is in `gamedata.json`, every segment is reachable, the start is
+clear, walls face inward, and that 1,000 high-speed collisions never let a
+ship escape the level.
+
+The ship test flies a ship in Node from fixed commands, the way a server
+will: its top speeds, its turning, and the same commands flying the same path.
+
+The room test runs rooms in Node, as the server does. The same seed and
+commands must play out the same over 60 seconds: robots, ships and shots. Then
+the co-op rules: ships start apart, one ship's key opens a door for another,
+which ship a robot goes after, a destroyed ship comes back, what a destroyed
+ship spews and when, the sector ends
+when all are out, the mine blows with one ship still in it, ships bump apart
+and hurt each other, and a shot hits a ship where its pilot saw it 10 ticks
+before, not where it has gone since (lag compensation). Offline, a new ship
+switches the robot generators off and mends the robots; a ship destroyed in
+the countdown is out of the sector. Last, anarchy: no robots or hostages,
+every key from the start (the level's keys and hostages shields), 8 ships, and a ship
+destroyed scores 1 for the ship that destroyed it.
+
+The online test runs the server (its rooms in the same thread) and two pages'
+online code in Node, through 150 ms of simulated lag. The second page
+must join the first's game by its number; only the first (the host) can
+start it, and it must run only once both pages have the level, after the
+countdown. A new game must be another, anarchy and restricted with a made-up password,
+closed once empty; the join policies, the host's options, a removed player
+kept out, and the host's handover must hold. Each page must have the room as
+the server does, and each ship must end exactly where the server has it.
+Then, over the network: a robot attacks both ships, one ship's key opens a
+door for the other, a destroyed ship comes back, and with both out the host
+can start the next level after 7 seconds, not before, and both go on to it.
+
+## Adding things
+
+- **A new robot.** Add it to `gamedata.json`'s `robots` table (and its model
+  to `models`) and place it in a level. How it's drawn (glow) goes in
+  `MODEL_DEFAULTS` in `src/robots.js` if the default doesn't suit.
+- **A new weapon.** Add an entry to `PRIMARIES` in `weapons.js`, with a `key`
+  to select it.
