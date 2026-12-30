@@ -21,7 +21,6 @@
 		#crosshair i.next { border-width: 2px; }
 		#crosshair.out i { opacity: .35; }
 		#crosshair #mslL { left: -9px; } #crosshair #mslR { left: 26px; } #crosshair #mslC { left: 8.5px; top: 28px; }
-		#lock { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid #ff5a3c; transform: rotate(45deg); display: none; pointer-events: none; }
 
 		.panel { position: fixed; bottom: 18px; padding: 10px 14px; background: rgba(4,14,22,.55); border: 1px solid rgba(120,220,255,.25); min-width: 190px; }
 		#left-panel { left: 18px; }
@@ -152,18 +151,18 @@
 		#confirm small { display: block; margin-top: 8px; font-size: 14px; letter-spacing: .1em; opacity: .8; }
 		#confirm button { margin: 0 8px; min-width: 6em; }
 		body:not(.debug) tr.dbg { display: none; }
-		body.menu #top, body.menu #corner, body.menu .panel, body.menu #powers, body.menu #countdown, body.menu #message, body.menu #crosshair, body.menu #lock { display: none; }
+		body.menu #top, body.menu #corner, body.menu .panel, body.menu #powers, body.menu #countdown, body.menu #message, body.menu #crosshair { display: none; }
 		#automapLabel { display: none; position: fixed; top: 14px; left: 0; right: 0; text-align: center; font-size: 14px; letter-spacing: .3em; color: #cfe6ff; pointer-events: none; }
 		#automapLabel small { display: block; margin-top: 6px; font-size: 11px; letter-spacing: .15em; opacity: .7; }
 		body.automap #automapLabel { display: block; }
-		body.dead #crosshair, body.dead #lock, body.dead #aimName, body.menu #aimName, body.rear #aimName, body.automap #aimName, body.menu #scores { display: none !important; }
+		body.dead #crosshair, body.dead #aimName, body.menu #aimName, body.rear #aimName, body.automap #aimName, body.menu #scores { display: none !important; }
 		/* Rear view (holding R: main.js): no HUD. */
-		body.rear #crosshair, body.rear #lock, body.rear #top, body.rear #corner, body.rear .panel, body.rear #powers, body.rear #countdown, body.rear #message { display: none; }
+		body.rear #crosshair, body.rear #top, body.rear #corner, body.rear .panel, body.rear #powers, body.rear #countdown, body.rear #message { display: none; }
 		/* On the way out, seen from outside (main.js placeCamera): no HUD, and black bars, the message in the top one. */
-		body.letterbox #crosshair, body.letterbox #lock, body.letterbox #top, body.letterbox #corner, body.letterbox .panel, body.letterbox #powers, body.letterbox #countdown, body.letterbox .powerGlow { display: none; }
+		body.letterbox #crosshair, body.letterbox #top, body.letterbox #corner, body.letterbox .panel, body.letterbox #powers, body.letterbox #countdown, body.letterbox .powerGlow { display: none; }
 		body.letterbox #container::after { content: ''; position: fixed; inset: 0; border: solid #000; border-width: 12vh 0; pointer-events: none; }
 		body.letterbox #message { top: 2.5vh; }
-		body.automap #crosshair, body.automap #lock, body.automap #top, body.automap #corner, body.automap .panel, body.automap #powers,
+		body.automap #crosshair, body.automap #top, body.automap #corner, body.automap .panel, body.automap #powers,
 		body.automap #countdown, body.automap #message, body.automap #pickupFlash, body.automap #fusionTint, body.automap .powerGlow, body.automap #hurt { display: none; }
 	</style>
 	<script type="importmap">
@@ -174,7 +173,6 @@
 	<div id="container"></div>
 
 	<div id="crosshair"><i id="mslL"></i><i id="mslR"></i><i id="mslC"></i></div>
-	<div id="lock"></div>
 	<div id="pickupFlash"></div>
 	<div id="fusionTint"></div>
 	<div id="cloakGlow" class="powerGlow"></div>
@@ -262,7 +260,7 @@
 			</table>
 			<table>
 				<tr><td>Left click</td><td>Fire primary (hold to charge fusion)</td></tr>
-				<tr><td>Right click</td><td>Fire secondary (homing locks the boxed target)</td></tr>
+				<tr><td>Right click</td><td>Fire secondary</td></tr>
 				<tr><td>Middle click / G / numpad 5</td><td>Fire a flare</td></tr>
 				<tr><td>1 &ndash; 5</td><td>Laser, vulcan, spreadfire, plasma, fusion</td></tr>
 				<tr><td>6 &ndash; 0</td><td>Concussion, homing, proximity, smart, mega</td></tr>

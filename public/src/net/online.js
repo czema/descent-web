@@ -42,7 +42,7 @@ export class Online {
 		this.life = -1;       // the ship's (protocol.js placeYou): another is a new ship
 		this.correction = new THREE.Vector3(); // added to where the ship is drawn, easing out
 		this.arsenal = null;  // the ship's guns, fired here (attach)
-		this.server = { primary: 0, secondary: 0, charge: -1, lockTarget: null }; // and as the server has them
+		this.server = { primary: 0, secondary: 0, charge: -1 }; // and as the server has them
 		this.lead = 0;        // ticks the ship is ahead of the server's newest snapshot (the commands it hasn't flown), smoothed
 		this.stats = { sent: 0, received: 0, corrections: 0, since: performance.now() };
 		this._wait = {};      // the lobby's answers awaited on this connection: list, join ({ resolve, reject })
@@ -160,7 +160,7 @@ export class Online {
 	}
 
 	// A step's command fired from `ship` (after its flight; `enemies`: the
-	// room's, for homing locks). What it took (energy, ammo, missiles) and the
+	// room's, for homing missiles' targets). What it took (energy, ammo, missiles) and the
 	// kick it gave the ship go with the command, to be taken again whenever
 	// the command is flown again (receive); its shots are marked as the
 	// page's own, fired at the ship's tick.
@@ -169,8 +169,6 @@ export class Online {
 		const had = [ship.energy, ship.vulcanAmmo, ...ship.secondary];
 		_v.copy(ship.velocity); _s.copy(ship.spin);
 		this.arsenal.update(TICK, cmd, ship, enemies);
-		// (A lock on another ship, in anarchy, is the server's: the page has only their meshes.)
-		if (!this.arsenal.lockTarget && this.server.lockTarget?.isMesh) this.arsenal.lockTarget = this.server.lockTarget;
 		const used = [had[0] - ship.energy, had[1] - ship.vulcanAmmo, ...ship.secondary.map((c, i) => had[i + 2] - c)];
 		if (used.some(u => u !== 0)) cmd.used = used;
 		_v.subVectors(ship.velocity, _v); _s.subVectors(ship.spin, _s);
@@ -200,7 +198,7 @@ export class Online {
 		while (this.pending.length && this.pending[0].seq <= snap.ack) this.pending.shift();
 		this.lead += (this.pending.length - this.lead) * 0.1;
 		const sv = this.server, a = this.arsenal;
-		const life = placeYou(ship, sv, snap.you, id => this.mirror.robots.get(id) ?? null, id => this.mirror.meshes.get(id) ?? null);
+		const life = placeYou(ship, sv, snap.you);
 		// The weapons selected are the server's, but for a switch it hasn't flown yet.
 		if (!this.pending.some(c => c.select >= 0)) { a.primary = sv.primary; a.secondary = sv.secondary; }
 		if (life !== this.life) {

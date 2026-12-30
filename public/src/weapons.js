@@ -92,6 +92,7 @@ const HOMING_TICK = 1 / 30;
 const HOMING_STRAIGHT = 1 / 8;
 const NOSE_RATE = 8;
 const TRACK_DOT = 0.9375;
+const LAUNCH_DOT = 0.93, LAUNCH_RANGE = 200; // its first target, as a ship launches it (_fireSecondary)
 const ACQUIRE_DOT = 0.75, ACQUIRE_RANGE = 250, ACQUIRE_EVERY = 4;
 // Smart missile children ("blobs"), as the original's: they start at a
 // quarter of their data speed (an eighth with thrust) and bounce off walls
@@ -588,7 +589,6 @@ export class Arsenal {
 		this.missileGun = 0;
 		this.spreadTurn = false;
 		this.charge = -1; // fusion charge in seconds; -1 when not charging
-		this.lockTarget = null;
 		this.firedThisFrame = false;
 	}
 
@@ -623,9 +623,7 @@ export class Arsenal {
 			this.select(p ? 'primary' : 'secondary', p ? cmd.select : cmd.select - PRIMARIES.length, player);
 		}
 
-		// Homing secondaries lock on to the robot (in anarchy, or ship) in the sights.
 		const sec = this.weapons.get(SECONDARIES[this.secondary].weapon);
-		this.lockTarget = player.alive && sec?.homing ? enemies.bestTarget(player.position, player.forward(_d), 0.93, 200, player) : null;
 		if (!player.alive) { this.charge = -1; player.charging = false; return; }
 
 		const w = PRIMARIES[this.primary];
@@ -652,7 +650,7 @@ export class Arsenal {
 			if (player.secondary[b] > 0 && bs) {
 				player.secondary[b]--;
 				this.missileCooldown = bs.wait;
-				this._fireSecondary(SECONDARIES[b], bs, player);
+				this._fireSecondary(SECONDARIES[b], bs, player, enemies);
 				if (this.secondary === b) this._nextSecondary(player);
 			} else this.sfx.play('empty');
 		}
@@ -676,7 +674,7 @@ export class Arsenal {
 				// from when this one was due (at most a frame ago), so held fire
 				// keeps the data's rate.
 				this.missileCooldown = sec.wait + (missilePress ? 0 : Math.max(this.missileCooldown, -dt));
-				this._fireSecondary(SECONDARIES[i], sec, player);
+				this._fireSecondary(SECONDARIES[i], sec, player, enemies);
 				if (player.secondary[i] <= 0) this._nextSecondary(player); // held fire carries on with the next kind
 			}
 		}
@@ -756,7 +754,7 @@ export class Arsenal {
 		this._fired(s, player.position);
 	}
 
-	_fireSecondary(w, s, player) {
+	_fireSecondary(w, s, player, enemies) {
 		const g = w.guns.length > 1 ? w.guns[this.missileGun++ % w.guns.length] : w.guns[0]; // (a pair alternates; the centre gun doesn't turn it)
 		const pos = this._muzzle(player, g, new THREE.Vector3());
 		const fwd = player.forward(new THREE.Vector3());
@@ -767,7 +765,9 @@ export class Arsenal {
 			this.projectiles.fireWeapon({ ...s, speed, proximity: true }, pos, fwd, { ship: player });
 		} else {
 			const children = w.children ? { stats: this.weapons.get(w.children.weapon), count: w.children.count } : null;
-			this.projectiles.fireWeapon({ ...s, children }, pos, fwd, { target: this.lockTarget || false, ship: player });
+			// A homing missile starts after the robot (in anarchy, or ship) most nearly ahead.
+			const target = s.homing && enemies.bestTarget(player.position, fwd, LAUNCH_DOT, LAUNCH_RANGE, player) || false;
+			this.projectiles.fireWeapon({ ...s, children }, pos, fwd, { target, ship: player });
 		}
 		this._flash(s, pos);
 		this._fired(s, pos);

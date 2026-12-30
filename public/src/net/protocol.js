@@ -183,16 +183,13 @@ class Reader {
 // where it is and how it's moving, exactly (placeOwn); its orientation,
 // sent and taken only with a new ship (ORIENTATION: its life says it
 // changed); the rest of it, and its guns (Arsenal: which are selected, the
-// fusion charge, the robot locked on to: placeYou). Each number: [its type,
-// get(ship, guns, life), set(ship, guns, number, robot(id), ship(id))].
+// fusion charge: placeYou). Each number: [its type, get(ship, guns, life),
+// set(ship, guns, number)].
 const own = (t, k) => [t, s => s[k], (s, a, x) => { s[k] = x; }];
 const gun = (t, k) => [t, (s, a) => a[k], (s, a, x) => { a[k] = x; }];
 const parts = (t, k, axes) => [...axes].map(c => [t, s => s[k][c], (s, a, x) => { s[k][c] = x; }]);
 const bits = (list, has) => list.reduce((b, k, i) => b | (has(k) ? 1 << i : 0), 0);
 const SHIP_FLAGS = ['alive', 'charging', 'exited', 'quad', 'secretExit'];
-// A lock's id: a robot's, or a ship's past SHIP_LOCK (anarchy).
-const SHIP_LOCK = 2 ** 31;
-const lockId = t => !t ? 0 : t.isShip ? SHIP_LOCK + t.id : t.id;
 const LIFE = ['u8', (s, a, life) => life, () => {}];
 const GROUPS = [
 	[...parts('f64', 'position', 'xyz'), ...parts('f64', 'velocity', 'xyz')],
@@ -208,7 +205,6 @@ const GROUPS = [
 		own('u8', 'hostages'), own('u32', 'score'),
 		['u8', s => bits(KEYS, k => s.keys.has(k.name)), (s, a, x) => { s.keys = new Set(KEYS.filter((_, i) => x & 1 << i).map(k => k.name)); }],
 		gun('u8', 'primary'), gun('u8', 'secondary'),
-		['u32', (s, a) => lockId(a.lockTarget), (s, a, x, robot, ship) => { a.lockTarget = !x ? null : x >= SHIP_LOCK ? ship(x - SHIP_LOCK) : robot(x); }],
 		own('u16', 'kills'), own('u16', 'deaths'), // (this level's)
 	],
 ];
@@ -218,12 +214,11 @@ const YOU_GROUPS = GROUPS.map((g, i) => [YOU.indexOf(g[0]), YOU.indexOf(g[0]) + 
 
 export const packYou = (s, a, life) => YOU.map(([, get]) => get(s, a, life));
 
-// Ship `s` (and `a`, its guns' state: { primary, secondary, charge,
-// lockTarget }) as `you` has it, but for what placeOwn places and its
-// orientation; `robot(id)` and `ship(id)`: the robot or ship locked on to.
-// Returns its life.
-export function placeYou(s, a, you, robot, ship) {
-	for (let i = YOU_GROUPS[ORIENTATION][1]; i < YOU.length; i++) YOU[i][2](s, a, you[i], robot, ship);
+// Ship `s` (and `a`, its guns' state: { primary, secondary, charge }) as
+// `you` has it, but for what placeOwn places and its orientation. Returns
+// its life.
+export function placeYou(s, a, you) {
+	for (let i = YOU_GROUPS[ORIENTATION][1]; i < YOU.length; i++) YOU[i][2](s, a, you[i]);
 	return you[YOU_GROUPS[ORIENTATION][2]];
 }
 // Its position, velocity, flown, energy and segment; `fresh` (a new ship):

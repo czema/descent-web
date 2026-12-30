@@ -1,10 +1,8 @@
 // DOM overlay HUD.
-import * as THREE from 'three';
 import { PRIMARIES, SECONDARIES } from './weapons.js';
 import { KEYS } from './rdl.js';
 import { clock } from './levelutil.js';
 
-const _p = new THREE.Vector3();
 // o[k] = v (o: an element or its style), written only when it changes: each
 // write to the page costs it a style or layout pass.
 const shown = new WeakMap();
@@ -33,7 +31,7 @@ export class Hud {
 			energy: $('energy'), energyBar: $('energyBar'),
 			weapon: $('weapon'), missiles: $('missiles'), secondaryName: $('secondaryName'),
 			score: $('score'), sector: $('sector'), hostages: $('hostages'), hostagesLine: $('hostagesLine'),
-			message: $('message'), hurt: $('hurt'), pickup: $('pickupFlash'), fusion: $('fusionTint'), cloakGlow: $('cloakGlow'), invulnGlow: $('invulnGlow'), lock: $('lock'),
+			message: $('message'), hurt: $('hurt'), pickup: $('pickupFlash'), fusion: $('fusionTint'), cloakGlow: $('cloakGlow'), invulnGlow: $('invulnGlow'),
 			fps: $('fps'), countdown: $('countdown'), powers: $('powers'), kills: $('kills'), deaths: $('deaths'), clock: $('clock'),
 			crosshair: $('crosshair'), mslL: $('mslL'), mslR: $('mslR'), mslC: $('mslC'),
 			keys: KEYS.map(k => [k.name, $(`key-${k.name}`)]),
@@ -126,14 +124,6 @@ export class Hud {
 		const live = g.room.counting && g.state === 'playing';
 		put(e.countdown.style, 'display', live ? 'block' : 'none');
 		if (live) put(e.countdown, 'textContent', `SELF-DESTRUCT ${Math.max(0, Math.ceil(g.room.countdown))}`); // (0 through the grace second)
-
-		const t = g.arsenal.lockTarget;
-		if (t && p.alive) {
-			_p.copy(t.position).project(g.camera);
-			put(e.lock.style, 'display', 'block');
-			put(e.lock.style, 'left', ((_p.x + 1) / 2 * innerWidth) + 'px');
-			put(e.lock.style, 'top', ((1 - _p.y) / 2 * innerHeight) + 'px');
-		} else put(e.lock.style, 'display', 'none');
 
 		if (this.msgTimer > 0) {
 			this.msgTimer -= dt;
