@@ -102,7 +102,7 @@ mine, escaping, out, dead, lost, loading), and the next level's mode,
 mission and level, who may join and the most players, and (the host's
 alone) DEBUG. The host sets them (the mode and the most players only
 before the game starts; debug from the next level on); the others see them. In a debug game everyone's
-debug keys work (the server takes no-clip and full loadout from no other),
+debug keys work (the server takes no-clip, full loadout and invulnerability from no other),
 and DEBUG ROOM shows in the waiting room. A new game forms
 there, restricted with a made-up password (shown to everyone in it), with
 the picks of the last game this browser hosted (mode, level, most players,
@@ -332,9 +332,13 @@ The importer (`src/levelimport.js`) handles the rest:
 | F2 / F3 | Offline: save the game in the browser (one save) / put it back, from any screen |
 | Enter | PLAY, on the setup and ready screens; play again after the last sector; online, chat (in the waiting room and at the end too) |
 | ` (hold) | Online: the scoreboard |
-| H / N / L | Debug, with the debug setting checked (online, in a debug game): hitboxes / no-clip / full loadout. DEBUG shows beside the keys. |
+| H / N / L / I | Debug, with the debug setting checked (online, in a debug game): hitboxes / no-clip / full loadout / invulnerable. DEBUG shows beside the keys. |
 
-The exit autopilot rolls the ship level with the floor as it flies out.
+The exit autopilot rolls the ship level with the floor as it flies out. A
+third of the way along the exit tunnel (in segments) the view goes outside,
+to a camera flying ahead of the ship and looking back at it. The camera stops
+at the last segment, and the sector ends as the ship gets there. Explosions follow the ship
+along the tunnel, two a segment, spiralling around its walls (top, left, bottom, right).
 Each hostage on board when the ship exits the mine scores 20,000 points;
 hostages are lost with the ship.
 
@@ -358,7 +362,7 @@ hostages are lost with the ship.
 | `src/automap.js` | The automap. |
 | `src/gltf.js`, `src/hitboxes.js` | The glTF model reader, and the debug hitbox overlay. |
 | `src/data.js` | Loads `assets/gamedata.json` and the levels through one reader (`fetch` in the browser; `setAssetReader` swaps it). The `textures` table maps the levels' texture ids to image files, with `frame_time` and `frames` for animations. `playableLevel` adds the wall properties (glow, sound, damage). No DOM or three.js. |
-| `src/textures.js` | Loads the level textures from `assets/textures/` and animates them. Also draws the glow sprite. |
+| `src/textures.js` | Loads the level textures from `assets/textures/` and animates them, and the models' (robots' eyes). Also draws the glow sprite. |
 | `src/audio.js` | Sound effects, from the sound files `gamedata.json` lists. |
 | `src/hud.js`, `src/input.js`, `src/main.js` | HUD (and online the feed), input, and the page: the game loop, drawing, and how a sector looks and sounds (menus, countdown, exit flight, mine blast). The game runs in fixed steps, 60 a second, each from one command (`readCommand`); the camera is drawn between the last two steps. Offline the page runs the room itself; online a step is the ship's flight, sent to the server, and the page joins the game its address names. |
 | `src/room.js` | A running level, stepped in fixed ticks: its ships (each flown by its pilot's commands), robots, shots, doors, matcens, pickups, the reactor's countdown and the exit, under co-op or anarchy rules (`RULES`). Its random numbers come from its seed. It runs in the page offline and on the server online, one for each game; there its sounds, effects and HUD messages become events sent to the pages. |

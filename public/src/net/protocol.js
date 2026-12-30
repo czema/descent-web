@@ -45,8 +45,8 @@ import { KEYS } from '../rdl.js';
 // counts the page's commands from 1; view is the server tick it was drawing
 // the room at (for lag compensation: room.js). buttons: BUTTONS' bits, and
 // the flare (1 by key, 2 by the middle button) above them; select: a weapon
-// key pressed (PRIMARIES then SECONDARIES), -1 none. noclip and loadout are
-// for debugging (main.js: N and L with ?debug); waiting: the page hasn't
+// key pressed (PRIMARIES then SECONDARIES), -1 none. noclip, loadout
+// and god are for debugging (main.js: N, L and I with ?debug); waiting: the page hasn't
 // launched its ship (room.js: until it does, its ship is safe); respawn:
 // its ship destroyed, its pilot wants another (room.js RESPAWN).
 // A player's name, as the page keeps it and the server takes it: any
@@ -59,7 +59,7 @@ export const cleanText = (v, max) => typeof v !== 'string' ? '' : Array.from(v.r
 	.slice(0, max).join('').trimEnd();
 export const cleanName = v => cleanText(v, NAME_MAX);
 
-export const BUTTONS = ['boost', 'fire', 'firePress', 'missile', 'missilePress', 'bomb', 'noclip', 'loadout', 'waiting', 'respawn'];
+export const BUTTONS = ['boost', 'fire', 'firePress', 'missile', 'missilePress', 'bomb', 'noclip', 'loadout', 'god', 'waiting', 'respawn'];
 const WEAPONS = PRIMARIES.length + SECONDARIES.length;
 export const packCommand = c => [c.seq, c.view, ...c.q, ...c.thrust,
 	BUTTONS.reduce((b, k, i) => b | (c[k] ? 1 << i : 0), 0) | c.flare << BUTTONS.length, c.select];

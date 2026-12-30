@@ -235,6 +235,8 @@ await test('each page has the room: its robots, pickups, doors and the other shi
 // The last commands' round trip (none sent meanwhile); then each page's
 // ship must be exactly where the server has it.
 async function settle() {
+	// (Commands go in twos: an odd one last would wait for the next, and none is coming.)
+	for (const { net } of pages) if (net.outbox.length) { net._send(packCommands(net.outbox)); net.outbox = []; }
 	for (let i = 0; i < 60 && (i < 20 || pages.some(p => p.net.pending.length)); i++) {
 		await sleep(25);
 		for (const p of pages) p.net.receive(p.ship, p.room.world, p.was, true);
@@ -276,6 +278,15 @@ await test('debug: no-clip flies a ship through a wall, and L gives it everythin
 	assert.deepEqual([p.ship.primaries.every(Boolean), p.ship.laserLevel, p.ship.quad, p.ship.vulcanAmmo, p.ship.secondary, p.ship.shields >= 200, SECONDARIES[p.net.arsenal.secondary].name],
 		[true, LASER_LEVELS, true, VULCAN_MAX, SECONDARIES.map(w => w.max), true, 'HOMING']);
 	assert.match(p.messages.join(), /FULL LOADOUT/);
+	// (And I: nothing hurts it, until it's off again.)
+	for (const god of [true, false]) {
+		await fly(0.5, (i, q) => q === p ? { god } : {});
+		await settle();
+		Object.assign(s, { invuln: 0, invulnerable: 0, shields: 200 });
+		s.damage(10);
+		assert.equal(s.shields, god ? 200 : 190);
+	}
+	s.shields = 200;
 	put(s, back);
 });
 

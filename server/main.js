@@ -61,7 +61,7 @@ function worker() {
 	return h;
 }
 
-// The games: id -> { id, rules, debug (no-clip and full loadout for all: its
+// The games: id -> { id, rules, debug (no-clip, full loadout, invulnerability for all: its
 // host's pick, from the next level it starts), debugNow (the level playing's),
 // next (the level its host starts next),
 // policy (JOIN), password, max (ships), difficulty (co-op's), reactorSafe,

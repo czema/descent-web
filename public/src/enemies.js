@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import { bfs, downhill, centroid, powerupKind, clock } from './levelutil.js';
 import { loadGltf } from './gltf.js';
-import { trackAnimated } from './textures.js';
+import { trackAnimated, animateModelTexture } from './textures.js';
 import { gameData, ASSETS } from './data.js';
 import { PRIMARIES, SECONDARIES, LASER_LEVELS, VULCAN_MAX, VULCAN_PICKUP, ROBOT_CHILDREN, weaponStats } from './weapons.js';
 import { MODEL_DEFAULTS, DIFFICULTIES, DEFAULT_DIFFICULTY, atDifficulty } from './robots.js';
@@ -86,8 +86,12 @@ const loaded = new Map(); // the same, once loaded
 function loadModel(n, glow = MODEL_DEFAULTS.glow) {
 	const key = `${n}:${glow}`;
 	if (!models.has(key)) models.set(key, loadGltf(`models/model_${pad2(n)}.gltf`).then(
-		g => new THREE.Group().add(prepModel(g, glow)),
-		err => { console.warn(`model ${n}: ${err.message}`); return null; })
+		async g => {
+			const maps = new Map();
+			g.traverse(o => { if (o.isMesh && o.material.map) maps.set(o.material.map, o.material.name); });
+			await Promise.all([...maps].map(([map, name]) => animateModelTexture(map, `textures/${name}.png`)));
+			return new THREE.Group().add(prepModel(g, glow));
+		}).catch(err => { console.warn(`model ${n}: ${err.message}`); return null; })
 		.then(t => { loaded.set(key, t); return t; }));
 	return models.get(key);
 }
@@ -326,7 +330,7 @@ function addGuns(mesh, guns) {
 // A copy of a loaded model with its own materials (hit flashes are per robot).
 function fromTemplate(t) {
 	const g = t.clone(true), hull = [];
-	g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); hull.push(o.material); } });
+	g.traverse(o => { if (o.isMesh) { o.material = trackAnimated(o.material.clone()); hull.push(o.material); } });
 	g.userData = { hull, hullGlow: hull.map(m => m.emissive.clone()) };
 	return g;
 }
@@ -690,7 +694,7 @@ export class Enemies {
 			for (const m of parts) {
 				const c = m.clone();
 				c.position.sub(mid);
-				c.material = m.material.clone();
+				c.material = trackAnimated(m.material.clone());
 				hull.push(c.material);
 				piece.add(c);
 			}
@@ -1313,6 +1317,8 @@ export function cloakModel(obj, amount, time, hit = false) {
 		m.o.material = m.fade;
 		m.fade.opacity = 1 + (c.from - 1) * amount;
 		m.fade.emissive?.copy(m.own.emissive); // (lit, and hit flashes, on its own: _animate)
+		m.fade.map = m.own.map; // (and animated textures' frames)
+		if (m.own.emissiveMap) m.fade.emissiveMap = m.own.emissiveMap;
 	}
 }
 // Bosses: seconds fighting, fading out (and in) and unseen after teleporting;
